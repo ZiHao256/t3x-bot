@@ -293,7 +293,7 @@ export function createGroups({ state, save, log, store, link, threads, projects,
   }
 
   const halt = (id, why) =>
-    link.command("thread.stop", `${MINE}close:${randomUUID()}`, { threadId: id, reason: `Telegram bot：${why}` }).catch((e) => {
+    link.command("thread.stop", `${MINE}close:${randomUUID()}`, { threadId: id, reason: `t3x-bot：${why}` }).catch((e) => {
       if (!(e instanceof RpcError)) throw e;
       log(`停不掉 ${id}：${e.message}`); // 多半是刚好做完了
     });

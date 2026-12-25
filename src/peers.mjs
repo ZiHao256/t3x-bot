@@ -79,7 +79,7 @@ export function createPeers({ state, save, log, store, threads, projects, read, 
     handed.refused = [...new Set([...(handed.refused ?? []), run.id])].slice(-20);
     save();
     // 只停这一轮：命令到的时候，主人可能已经在做下一件了
-    if (LIVE.has(run.status)) await command("run.interrupt", `${MINE}refuse:${run.id}`, { threadId: id, runId: run.id, reason: `Telegram bot：${why}` }).catch(failed("停不掉")); // 多半是刚好做完了
+    if (LIVE.has(run.status)) await command("run.interrupt", `${MINE}refuse:${run.id}`, { threadId: id, runId: run.id, reason: `t3x-bot：${why}` }).catch(failed("停不掉")); // 多半是刚好做完了
     const text = `［别的 bot 没接］“${p.thread.title}”交给“${botLabel(store.name)}”没成：${why}。请告诉主人，不要换个办法再交。`;
     for (const to of askersOf(p, run)) await tell(to, `${MINE}refused:${run.id}${to === handed.to ? "" : `:${to}`}`, text, id).catch(failed("没能告诉派它的对话"));
   }
@@ -132,7 +132,7 @@ export function createPeers({ state, save, log, store, threads, projects, read, 
     const p = await read(id, ["runs", "messages", "subagents"]);
     const run = liveRun(p);
     if (run ? byHand(p, run.id) : !awayIn(p).some((s) => !byHand(p, s.runId))) return;
-    await command("thread.stop", `${MINE}unpeer:${id}:${threads.get(id).latestRunId}`, { threadId: id, reason: `Telegram bot：主人不让交给“${botLabel(w.peer)}”了` }, { retry: false }).catch((e) => { // 断线就等重连后重新看：晚到会停错
+    await command("thread.stop", `${MINE}unpeer:${id}:${threads.get(id).latestRunId}`, { threadId: id, reason: `t3x-bot：主人不让交给“${botLabel(w.peer)}”了` }, { retry: false }).catch((e) => { // 断线就等重连后重新看：晚到会停错
       if (!(e instanceof RpcError)) throw e;
       log(`停不掉 ${id}：${e.message}`);
     });

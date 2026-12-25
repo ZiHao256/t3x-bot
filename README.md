@@ -1,12 +1,12 @@
 **简体中文** | [English](README.en.md)
 
-# Telegram bot
+# t3x-bot
 
 常驻的 T3 助手：对话、派出任务、批准操作、接收结果；支持定时任务、Webhook、GitHub 通知、群聊、Gmail 与日历、多个 Bot 协作。可以直接在 T3 里用，也可以连接 Telegram 或 Discord，在手机上用。
 
 ![侧栏的 Bot 分区（展开和收起）和更换头像](docs/bot.png)
 
-[T3 Code Extensions](https://github.com/ZiHao256/t3code-extensions) 的扩展，T3 Code Extensions 是 [T3 Code](https://github.com/pingdotgg/t3code) 的非官方扩展宿主。需要宿主 0.15.0 或更新。在 设置 → 扩展 →「浏览」里安装，或者把 `https://github.com/ZiHao256/t3x-telegram-bot` 粘贴到那里的链接框。「检查更新」取本仓库的最新 Release，确认后安装。
+[T3 Code Extensions](https://github.com/ZiHao256/t3code-extensions) 的扩展，T3 Code Extensions 是 [T3 Code](https://github.com/pingdotgg/t3code) 的非官方扩展宿主。需要宿主 0.15.0 或更新。在 设置 → 扩展 →「浏览」里安装，或者把 `https://github.com/ZiHao256/t3x-bot` 粘贴到那里的链接框。「检查更新」取本仓库的最新 Release，确认后安装。
 
 目前只在 macOS 上测过。装之前先看[限制](#限制)：它能让 agent 在你授权的项目里改文件、跑命令。
 
@@ -31,7 +31,7 @@
 - **不连接 Telegram、Discord 时**：回复、提问、批准，和派出去的活的结果，都在 T3 的那段对话里；要批准的也列在「概览 → 待处理」。定时任务的结果各是一段会话，在「概览 → 对话」里看，不会弹通知。PR 变化、新邮件、会议提醒、GitHub 留言触发、群聊和下面的 `/` 命令要连接后才有。
 - 在 bot 的对话里点 T3 自己的「新会话」，新的那段也开在 bot 的项目里，和点「新对话」一样算 bot 的，只是用的是 T3 那边选的模型和权限。
 - **两边都用时**：在 T3 里开的，结果和批准都留在 T3，不发到手机上；在手机上用 `/resume` 接过来以后，才发到手机。在手机上开的对话，你在 T3 里接着说，那一轮的回复留在 T3；要批准的、派出去的活的结果两边都有，免得你离开电脑后收不到。
-- bot 开的会话（对话、自动运行、群聊）默认不出现在侧栏的会话列表里，在 bot 页面的「对话」里看，更早的用搜索找；要一起显示，到 设置 → 扩展 → Telegram bot 打开「在会话列表中显示 Bot 的对话」。派到你项目里的任务照常显示在会话列表。
+- bot 开的会话（对话、自动运行、群聊）默认不出现在侧栏的会话列表里，在 bot 页面的「对话」里看，更早的用搜索找；要一起显示，到 设置 → 扩展 → t3x-bot 打开「在会话列表中显示 Bot 的对话」。派到你项目里的任务照常显示在会话列表。
 
 ## 使用
 
@@ -231,9 +231,9 @@ curl -X POST -H 'content-type: application/json' -d '{"event":"deploy","status":
 把下面的提示词发给 Claude Code、Codex 等 coding agent：
 
 ```text
-帮我在这台电脑上给 T3 Code 装「Telegram bot」扩展（https://github.com/ZiHao256/t3x-telegram-bot）。
+帮我在这台电脑上给 T3 Code 装「t3x-bot」扩展（https://github.com/ZiHao256/t3x-bot）。
 1. 确认已安装 T3 Code Extensions v0.15.0 或更新的版本（以 设置 → 扩展 里显示的宿主版本为准）。没装或版本旧，先按 https://github.com/ZiHao256/t3code-extensions 里「让 agent 安装」一节装好；要退出 T3 Code 前先问我。
-2. 打开 T3 Code Extensions，进入 设置 → 扩展 →「浏览」，在社区扩展里安装 t3x-telegram-bot；或者把 https://github.com/ZiHao256/t3x-telegram-bot 粘贴到链接框里点「添加」。确认框里核对来源是 ZiHao256/t3x-telegram-bot 再确认。
+2. 打开 T3 Code Extensions，进入 设置 → 扩展 →「浏览」，在社区扩展里安装 t3x-bot；或者把 https://github.com/ZiHao256/t3x-bot 粘贴到链接框里点「添加」。确认框里核对来源是 ZiHao256/t3x-bot 再确认。
 3. 在「已安装」里确认它已启用，告诉我版本号，并确认侧栏的会话列表上方出现了「Bot」分区。
 不要替我填 Telegram 或 Discord 的 token，也不要让我把 token 发给你，我自己在 bot 的设置里填。
 如果你没法操作应用界面，做完第 1 步后，把第 2、3 步具体点哪里告诉我。

@@ -269,7 +269,7 @@ export function createBot({ store, telegram, cli, t3Home, log, connectT3, origin
       // 同一件只停一次：那台电脑要是关着，它会一直显示在做，不能每说一句就停一次。改过开放哪些电脑以后重新算
       const id = `${MINE}away:${s.id}:${state.machinesAt}`;
       if (warned.has(id)) continue;
-      await command("thread.stop", id, { threadId: p.thread.id, reason: "Telegram bot：派到了没开放的电脑" }, { retry: false }); // 断线就等重连后重新看：晚到会停到主人自己的下一轮
+      await command("thread.stop", id, { threadId: p.thread.id, reason: "t3x-bot：派到了没开放的电脑" }, { retry: false }); // 断线就等重连后重新看：晚到会停到主人自己的下一轮
       warned.add(id);
       later(`⛔️ **已停止派往“${s.remoteChild.label}”的任务**\n\n原因：该电脑未开放。可在 T3 侧栏 → Bot → 设置中开放。`, p.thread.id);
     }
@@ -293,7 +293,7 @@ export function createBot({ store, telegram, cli, t3Home, log, connectT3, origin
   }
 
   /** 只停这一轮：命令晚到时，会话可能已经在做下一件事了，那可能是主人自己开始的。 */
-  const stopRun = (id, runId, why) => command("run.interrupt", `${MINE}stop:${randomUUID()}`, { threadId: id, runId, reason: `Telegram bot：${why}` });
+  const stopRun = (id, runId, why) => command("run.interrupt", `${MINE}stop:${randomUUID()}`, { threadId: id, runId, reason: `t3x-bot：${why}` });
 
   /** bot 要移除了：定时任务暂停，它派的、还在做的都停下，不然没人管了还在跑。主人自己在 T3 里开始的不动。没停成就恢复原样；停好了返回 `undo()`，后面的步骤没做成时用它恢复，返回没能恢复的定时任务。 */
   async function stopAll() {
@@ -331,7 +331,7 @@ export function createBot({ store, telegram, cli, t3Home, log, connectT3, origin
       return;
     }
     if (!LIVE.has(threads.get(id)?.status) && away.length && !ours) return; // 只剩主人自己派到别的电脑的
-    await command("thread.stop", `${MINE}retire:${randomUUID()}`, { threadId: id, reason: "Telegram bot：这个 bot 移除了" }).catch(async (e) => {
+    await command("thread.stop", `${MINE}retire:${randomUUID()}`, { threadId: id, reason: "t3x-bot：这个 bot 移除了" }).catch(async (e) => {
       if (!(e instanceof RpcError)) throw e;
       if (liveRun(await read(id, fields))) throw new Error(`“${p.thread.title}”停止失败：${e.message}`); // 不在跑了就是刚好做完
     });
@@ -375,7 +375,7 @@ export function createBot({ store, telegram, cli, t3Home, log, connectT3, origin
   /** 群里的、看新邮件的会话不能提问，停掉；别的会话返回 false。 */
   async function shut(id) {
     if (!inMail(id)) return groups.shut(id);
-    await command("thread.stop", `${MINE}shut:${id}`, { threadId: id, reason: "Telegram bot：看邮件的会话不能提问" }).catch((e) => {
+    await command("thread.stop", `${MINE}shut:${id}`, { threadId: id, reason: "t3x-bot：看邮件的会话不能提问" }).catch((e) => {
       if (!(e instanceof RpcError)) throw e;
       log(`停不掉 ${id}：${e.message}`);
     });

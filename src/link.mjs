@@ -74,7 +74,7 @@ export function createLink({ state, save, log, cli, origin, connectT3 = connect,
         const at = await origin();
         if (!pass) {
           await revokePasses();
-          pass = await cli.issue({ label: "Telegram bot", ttl: "30d" });
+          pass = await cli.issue({ label: "t3x-bot", ttl: "30d" });
           state.passes.push(pass.sessionId);
           save();
         }

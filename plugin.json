@@ -1,15 +1,15 @@
 {
-  "id": "telegram-bot",
+  "id": "t3x-bot",
   "apiVersion": 10,
-  "name": "Telegram bot",
-  "version": "0.10.1",
+  "name": "t3x-bot",
+  "version": "0.10.2",
   "description": "常驻的 T3 助手：对话、派出任务、批准操作、接收结果；支持定时任务、GitHub 通知、群聊、Gmail 与日历、多个 Bot 协作。可直接在 T3 中使用，也可连接 Telegram 或 Discord。仅响应绑定的账号，派出的任务仅在已授权的项目中运行。",
   "author": "ZiHao256",
-  "repository": "https://github.com/ZiHao256/t3x-telegram-bot",
+  "repository": "https://github.com/ZiHao256/t3x-bot",
   "repositoryId": 1511521056,
   "locales": {
     "en": {
-      "name": "Telegram bot",
+      "name": "t3x-bot",
       "description": "An always-on T3 assistant: hand out tasks, approve actions and get results, in T3 or from Telegram or Discord. Scheduled tasks, GitHub notifications, group chats, Gmail and Calendar, several bots. It only answers the account you link. The interface is in Chinese."
     }
   },

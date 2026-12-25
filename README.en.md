@@ -1,12 +1,12 @@
 [简体中文](README.md) | **English**
 
-# Telegram bot
+# t3x-bot
 
 An always-on assistant for T3 Code: chat with it, have it hand out tasks to other threads, approve what they ask for, and get the results. Use it inside T3, or connect Telegram or Discord and use it from your phone.
 
 ![The Bot section in the sidebar, expanded and folded, and the avatar picker](docs/bot.png)
 
-An extension for [T3 Code Extensions](https://github.com/ZiHao256/t3code-extensions), the unofficial extension host for [T3 Code](https://github.com/pingdotgg/t3code). It needs host 0.15.0 or later. Install it in Settings → Extensions → Browse, or paste `https://github.com/ZiHao256/t3x-telegram-bot` into the link field there. "Check for updates" uses this repository's latest release and installs it after you confirm.
+An extension for [T3 Code Extensions](https://github.com/ZiHao256/t3code-extensions), the unofficial extension host for [T3 Code](https://github.com/pingdotgg/t3code). It needs host 0.15.0 or later. Install it in Settings → Extensions → Browse, or paste `https://github.com/ZiHao256/t3x-bot` into the link field there. "Check for updates" uses this repository's latest release and installs it after you confirm.
 
 **The interface, the bot's messages and its built-in instructions to the agent are in Chinese only.** It has only been tested on macOS. Read [Limitations](#limitations) before installing: the bot lets agents change files and run commands in the projects you allow. The [Chinese README](README.md) covers every feature in more detail.
 
@@ -41,9 +41,9 @@ Commands in Telegram and Discord: `/new`, `/resume`, `/topics` (Telegram only), 
 Paste this to Claude Code, Codex or another coding agent:
 
 ```text
-Install the "Telegram bot" extension (https://github.com/ZiHao256/t3x-telegram-bot) for T3 Code on this computer.
+Install the "t3x-bot" extension (https://github.com/ZiHao256/t3x-bot) for T3 Code on this computer.
 1. Check that T3 Code Extensions v0.15.0 or later is installed (go by the host version shown in Settings → Extensions). If it is missing or older, install or update it first by following the "Install with an agent" section of https://github.com/ZiHao256/t3code-extensions/blob/main/README.en.md, and ask me before quitting T3 Code.
-2. Open T3 Code Extensions, go to Settings → Extensions → Browse, and install t3x-telegram-bot from the community extensions, or paste https://github.com/ZiHao256/t3x-telegram-bot into the link field and click Add. Check that the source in the confirmation is ZiHao256/t3x-telegram-bot before confirming.
+2. Open T3 Code Extensions, go to Settings → Extensions → Browse, and install t3x-bot from the community extensions, or paste https://github.com/ZiHao256/t3x-bot into the link field and click Add. Check that the source in the confirmation is ZiHao256/t3x-bot before confirming.
 3. Check under Installed that it is enabled, tell me its version, and check that a "Bot" section appears above the thread list in the sidebar.
 Don't enter a Telegram or Discord token for me, and don't ask me to send you one. I'll enter it in the bot's settings myself.
 If you can't operate the app's interface, tell me exactly what to click for steps 2 and 3 once step 1 is done.

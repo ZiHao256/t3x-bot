@@ -11,7 +11,7 @@ const isEmoji = (text) => /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20
 const NO_GOOGLE = () => ({ google: null, watch: { mail: "off", filter: "", before: null, seen: null, told: [] } });
 
 /** `telegramError()` 是现在连不上 Telegram 的原因，连着时是 null。 */
-export function createSettings({ store, telegram, projects, link, routines, machines, checkGoogle, refreshHome, recheckAll, stopAll, closeGroups, dropReplies, startPolling, lookNow, peersChanged, newChat, telegramError }) {
+export function createSettings({ store, telegram, projects, link, routines, muse, machines, checkGoogle, refreshHome, recheckAll, stopAll, closeGroups, dropReplies, startPolling, lookNow, peersChanged, newChat, telegramError }) {
   const { state, save } = store;
   // 8 位、10 分钟有效：短到能在手机上照着打，又猜不中。去掉了容易看混的 0 O 1 I。
   const newPair = () => {
@@ -37,6 +37,7 @@ export function createSettings({ store, telegram, projects, link, routines, mach
     hookBase: state.hookBase,
     hooks: routines.hooks(),
     google: state.google && { email: state.google.email, calendar: Boolean(state.google.calendar), mail: state.watch.mail, filter: state.watch.filter, before: state.watch.before }, // 口令和日历网址不给出去
+    muse: muse.status(),
     machines: machines().map((m) => ({ id: m.environmentId, label: m.label, on: state.machines.includes(m.environmentId) })),
   });
   return {
@@ -92,6 +93,8 @@ export function createSettings({ store, telegram, projects, link, routines, mach
     setProjects(ids) {
       state.projects = [...new Set(ids)].filter((id) => projects.has(id) && !store.ours(projects.get(id)));
       save();
+      const seen = muse.status()?.projects;
+      if (seen?.some((id) => !state.projects.includes(id))) muse.share(seen.filter((id) => state.projects.includes(id))); // 以后再授权给 bot，不自动又给 Muse 看
       dropReplies();
       routines.sweep();
       refreshHome();
@@ -142,6 +145,27 @@ export function createSettings({ store, telegram, projects, link, routines, mach
       refreshHome();
       return view();
     },
+    /** 连接 Muse，或改它的地址。 */
+    setMuse(address) {
+      muse.connect(address);
+      refreshHome(); // 说明里写着能不能找它
+      return view();
+    },
+    removeMuse() {
+      muse.disconnect();
+      refreshHome();
+      return view();
+    },
+    /** 一次开或关一个：界面上的清单可能是旧的。 */
+    shareWithMuse({ id, on }) {
+      if (on && !state.projects.includes(id)) throw new Error("请先授权这个项目");
+      const now = muse.status()?.projects;
+      if (!now) throw new Error("还没有连接 Muse");
+      muse.share([...now.filter((x) => x !== id), ...(on ? [id] : [])]);
+      return view();
+    },
+    /** 要复制给 Muse 的说明和口令；点了复制才给，不跟着状态一直发。 */
+    museSetup: () => muse.setup(store.name),
     setMachines(ids) {
       state.machines = machines().map((m) => m.environmentId).filter((id) => ids.includes(id));
       state.machinesAt = Date.now();
@@ -163,6 +187,7 @@ export function createSettings({ store, telegram, projects, link, routines, mach
         await undo();
         throw new Error(`Token 清除失败，未移除：${e.message}`, { cause: e });
       }
+      muse.disconnect();
       startPolling();
       return view();
     },

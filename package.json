@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "bun build src/index.mjs --target=node --outfile=server.mjs",
-    "test": "node --test tests/test.mjs tests/auto.mjs tests/guards.mjs tests/chat.mjs tests/group.mjs tests/outside.mjs tests/google.mjs tests/discord.mjs tests/peers.mjs tests/alerts.mjs tests/overview.mjs tests/in-t3.mjs tests/whose.mjs tests/web.mjs"
+    "test": "node --test tests/test.mjs tests/auto.mjs tests/guards.mjs tests/chat.mjs tests/group.mjs tests/outside.mjs tests/google.mjs tests/discord.mjs tests/peers.mjs tests/alerts.mjs tests/overview.mjs tests/in-t3.mjs tests/whose.mjs tests/web.mjs tests/muse.mjs"
   },
   "engines": { "node": ">=22" }
 }

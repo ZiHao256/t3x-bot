@@ -29,6 +29,7 @@ To use it from your phone:
 - **Scheduled tasks**: ask for them in plain words or add them from templates. Unattended runs have a daily count limit and a time limit.
 - **Triggers**: webhooks, pull request changes, and comments that start with `/t3` from your own GitHub account.
 - **Gmail and Calendar** (read only): search and read mail, new mail notifications, meeting reminders. Uses an app password and the calendar's private iCal address.
+- **Muse** (experimental): hand tasks to [Muse](https://muse.ai), Meta's cloud assistant, from a chat with the bot, and let Muse ask read-only questions about the projects you pick. Needs an https address that forwards `/t3x-muse/` to this computer. Sending, buying and deleting must be approved in Muse itself. Setup (in Chinese): [README.md](README.md#和-muse-互相交活试验).
 - **Group chats**: people you allow can ask about a copy of one project. They can't change anything.
 - **Several bots**, each with its own role, memory, projects and limits. You can let one hand work to another.
 - **Other computers** linked in T3 can run tasks too.

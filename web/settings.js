@@ -229,6 +229,7 @@ function BotSettings({ name, bot }) {
     h(Channel, props),
     h(Peers, props),
     h(Google, { ...props, error }),
+    h(Muse, { ...props, error }),
     h(Machines, props),
     h(Limits, props),
     h(Hooks, props),

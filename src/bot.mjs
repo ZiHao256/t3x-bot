@@ -1,6 +1,7 @@
 // bot 本体：一头是 Telegram 里的主人，一头是 T3。
 // 主人的话交给 T3 里的一段“主对话”；主对话派出去的会话由这里盯着，做完了叫醒主对话；要批准、要回答的变成 Telegram 里的按钮。
 import { createHash, randomUUID } from "node:crypto";
+import { realpath } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { MAIL_RULES, createAlerts } from "./alerts.mjs";
 import { MINE, createAsks } from "./asks.mjs";
@@ -15,6 +16,8 @@ import { createGroups, lockDown, strayTool } from "./groups.mjs";
 import { Revoked, createLink } from "./link.mjs";
 import { createMemory } from "./memory.mjs";
 import { createMenus } from "./menus.mjs";
+import { createMuseRoom } from "./muse-room.mjs";
+import { createMuse } from "./muse.mjs";
 import { createPeers } from "./peers.mjs";
 import { createProgress } from "./progress.mjs";
 import { escapeHtml, inert, line, tame } from "./prompts.mjs";
@@ -30,7 +33,7 @@ import { createTopics } from "./topics.mjs";
 const DAY = 86_400_000;
 const MODES = ["approval-required", "auto-accept-edits", "auto", "full-access"]; // T3 的权限，从低到高
 
-export function createBot({ store, telegram, cli, t3Home, log, connectT3, origin = () => readOrigin(t3Home), retryMs = 30_000, githubMs, progressMs, comments: commentDeps, alerts: alertDeps, checkGoogle = checkAccount }) {
+export function createBot({ store, telegram, cli, t3Home, log, connectT3, origin = () => readOrigin(t3Home), retryMs = 30_000, githubMs, progressMs, comments: commentDeps, alerts: alertDeps, muse: museDeps, checkGoogle = checkAccount }) {
   const { state, save } = store;
   const threads = new Map();
   const projects = new Map();
@@ -371,24 +374,28 @@ export function createBot({ store, telegram, cli, t3Home, log, connectT3, origin
   const asks = createAsks({ state, save, log, read, command, telegram: () => tg, recheck, place, currentId: topics.current, denied, shut, quiet });
 
   const mailRoom = join(store.dir, "mail"); // 看新邮件的会话都在这里
-  const inMail = (id) => projects.get(threads.get(id)?.projectId)?.workspaceRoot === mailRoom;
-  /** 群里的、看新邮件的会话不能提问，停掉；别的会话返回 false。 */
+  const museRoom = join(store.dir, "muse", "room"); // Muse 来问的会话都在这里
+  const asideOf = (id) => `${MINE}aside:${createHash("sha256").update(id).digest("hex").slice(0, 32)}`; // 同一件事重来时还是同一段
+  const roomOf = (id) => projects.get(threads.get(id)?.projectId)?.workspaceRoot;
+  const inMail = (id) => roomOf(id) === mailRoom;
+  const inMuse = (id) => roomOf(id) === museRoom;
+  /** 群里的、看新邮件的、Muse 来问的会话不能提问，停掉；别的会话返回 false。 */
   async function shut(id) {
-    if (!inMail(id)) return groups.shut(id);
-    await command("thread.stop", `${MINE}shut:${id}`, { threadId: id, reason: "t3x-bot：看邮件的会话不能提问" }).catch((e) => {
+    if (!inMail(id) && !inMuse(id)) return groups.shut(id);
+    await command("thread.stop", `${MINE}shut:${id}`, { threadId: id, reason: "t3x-bot：这个会话不能提问" }).catch((e) => {
       if (!(e instanceof RpcError)) throw e;
       log(`停不掉 ${id}：${e.message}`);
     });
-    later(`🔒 **已停止：${inert(threads.get(id)?.title)}**\n\n原因：读取邮件的会话试图向你提问，邮件内容可能含诱导性指令。请直接在邮箱中查看。`);
+    if (inMail(id)) later(`🔒 **已停止：${inert(threads.get(id)?.title)}**\n\n原因：读取邮件的会话试图向你提问，邮件内容可能含诱导性指令。请直接在邮箱中查看。`);
     return true;
   }
 
-  /** 看邮件的那段用了工具没有：禁用规则万一失效，它的回答不发出去。 */
-  const stray = async (id, runId) => (inMail(id) ? strayTool((await read(id, ["turnItems"])).turnItems, runId, []) : undefined);
+  /** 看邮件的那段用了工具没有、Muse 来问的那段看了别处没有：禁用规则万一失效，它的回答不发出去。 */
+  const stray = async (id, runId) => (inMail(id) || inMuse(id) ? strayTool((await read(id, ["turnItems"])).turnItems, runId, inMail(id) ? [] : [museRoom, await realpath(museRoom)]) : undefined);
 
   /** 群里问的、看新邮件的，要什么都不给；只读项目里派出去的活要改文件、跑命令：直接替主人拒绝。主人自己在 T3 里让它做的照样问。 */
   function denied(p, item) {
-    return groups.owns(p.thread.id) || inMail(p.thread.id) || (access(p.thread.projectId) === "read" && item.requestKind !== "file-read" && !reports.byHand(p, liveRun(p)?.id));
+    return groups.owns(p.thread.id) || inMail(p.thread.id) || inMuse(p.thread.id) || (access(p.thread.projectId) === "read" && item.requestKind !== "file-read" && !reports.byHand(p, liveRun(p)?.id));
   }
 
   /** 发进会话。主人的话能插进正在做的那一轮就插进去，不能就排队，也不插进没人看着的那一轮（那一轮超时会被停掉）；汇报排队，并写明是哪个会话发的，T3 会告诉 agent 这不是主人说的。 */
@@ -425,6 +432,8 @@ export function createBot({ store, telegram, cli, t3Home, log, connectT3, origin
   const github = createGithub({ state, save, log, link, card: (...a) => cards.card(...a), allow: (id) => routines.count(id), giveBack: routines.giveBack, ask: openAside, everyMs: githubMs });
   const comments = createComments({ state, save, log, link, projects, card: (...a) => cards.card(...a), notify, ask: openAside, allow: (id) => routines.count(id), giveBack: routines.giveBack, ...commentDeps });
   const alerts = createAlerts({ state, save, log, link, card: (...a) => cards.card(...a), notify, ask: openLocked, allow: (id) => routines.count(id), giveBack: routines.giveBack, ...alertDeps });
+  const asked = createMuseRoom({ room: museRoom, bot: store.name, state, log, link, threads, allowed, usable, shared: () => muse.status()?.projects ?? [], routines, groups, projectAt, openAside, asideOf, stray, later, leaving: () => leaving });
+  const muse = createMuse({ dir: store.dir, log, ready: connected, ...asked, ...museDeps });
   const overview = createOverview({ store, threads, projects, link, routines, groups, current, usable, quiet, chatError: () => telegramError });
   const commands = createCommands({
     state, save, log, threads, projects, allowed, current, usable, overview, link, menus, routines, topics, groups, comments, telegram: () => tg, byHand: reports.byHand,
@@ -443,9 +452,9 @@ export function createBot({ store, telegram, cli, t3Home, log, connectT3, origin
       state.sent = [...state.sent, ...ids.map((id) => [id, from])].slice(-500);
       save();
     };
-    const ids = inMail(from) ? await plainly(to, markdown) : await tg.say(to, markdown);
+    const ids = inMail(from) || inMuse(from) ? await plainly(to, markdown) : await tg.say(to, markdown);
     sent(ids); // 马上记：文件还在传，主人就可能回复了
-    if (from && !inMail(from)) await sendFiles(markdown, to, sent); // 看邮件的那段只能说话：邮件里可能有人教它带文件出来
+    if (from && !inMail(from) && !inMuse(from)) await sendFiles(markdown, to, sent); // 看邮件的那段只能说话：邮件里可能有人教它带文件出来
     return ids[0];
   }
 
@@ -658,7 +667,7 @@ export function createBot({ store, telegram, cli, t3Home, log, connectT3, origin
     await connected();
     if (!still()) return false;
     const { selection, where } = await prepare();
-    const threadId = `${MINE}aside:${createHash("sha256").update(id).digest("hex").slice(0, 32)}`; // 同一件事重来时还是同一段
+    const threadId = asideOf(id);
     if (where) (state.homes[threadId] ??= 0), (state.routines[threadId] = id), save(); // 不在 bot 自己的项目里，要先记下才认得
     return launch(threadId, id, tame(text), selection, [], { title, generateTitle: false }, still, where).then(() => true, (e) => {
       if (e instanceof Revoked) return false;
@@ -755,7 +764,7 @@ export function createBot({ store, telegram, cli, t3Home, log, connectT3, origin
     openDoor();
   }
   const openDoor = () => store.givers().length && connected().then(homeProject).catch((e) => log(`还接不了活：${e.message}`));
-  const actions = createSettings({ store, telegram, projects, link, routines, machines: seeMachines, checkGoogle, refreshHome, recheckAll, stopAll, closeGroups: groups.closeAll, dropReplies: comments.forget, startPolling, telegramError: () => telegramError, lookNow: () => void alerts.look(), peersChanged, newChat: chats.newChat });
+  const actions = createSettings({ store, telegram, projects, link, routines, muse, machines: seeMachines, checkGoogle, refreshHome, recheckAll, stopAll, closeGroups: groups.closeAll, dropReplies: comments.forget, startPolling, telegramError: () => telegramError, lookNow: () => void alerts.look(), peersChanged, newChat: chats.newChat });
 
   return {
     actions,
@@ -770,6 +779,7 @@ export function createBot({ store, telegram, cli, t3Home, log, connectT3, origin
     github,
     comments,
     alerts,
+    muse,
     progress,
     /** 手上这条处理完、记好账再退：不然重启后会再发一遍。 */
     async stop() {
@@ -781,9 +791,10 @@ export function createBot({ store, telegram, cli, t3Home, log, connectT3, origin
       github.stop();
       comments.stop();
       alerts.stop();
+      muse.close();
       polling?.abort();
       link.stop();
-      await Promise.allSettled([gate, outbox, polled, groups.settled()]);
+      await Promise.allSettled([gate, outbox, polled, asked.settled(), groups.settled()]);
     },
   };
 }

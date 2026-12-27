@@ -1,14 +1,15 @@
-// 扩展的后台脚本。宿主只加载这一个文件，所以它有三个身份：在 T3 后台里负责启动和看管，另起的进程里是 bot（每个 bot 一个进程），agent 运行 ./google 时是那个命令。
+// 扩展的后台脚本。宿主只加载这一个文件，所以它有三个身份：在 T3 后台里负责启动和看管，另起的进程里是 bot（每个 bot 一个进程），agent 运行 ./google、./muse 时是那个命令。
 import { fork } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runChild } from "./child.mjs";
 import { runGoogle } from "./google.mjs";
+import { runMuse } from "./muse.mjs";
 import { openStore, readPeers, writePeers } from "./store.mjs";
 import { defaultT3Home } from "./t3-client.mjs";
 
-const CALLS = ["status", "setToken", "removeToken", "pair", "addProjects", "removeProject", "setAccess", "setModel", "setAvatar", "appAvatar", "setHookBase", "setGoogle", "removeGoogle", "setWatch", "setMachines", "setTask", "setLimits", "newChat", "models"];
+const CALLS = ["status", "setToken", "removeToken", "pair", "addProjects", "removeProject", "setAccess", "setModel", "setAvatar", "appAvatar", "setHookBase", "setGoogle", "removeGoogle", "setWatch", "setMuse", "removeMuse", "shareWithMuse", "museSetup", "setMachines", "setTask", "setLimits", "newChat", "models"];
 
 /** 起一个 bot 进程并看着它：退了就重启。`env` 说它用哪个文件夹；概况变了就叫一声 `changed()`。 */
 function watch(t3x, env, changed) {
@@ -155,9 +156,11 @@ export function activate(t3x) {
 }
 
 if (process.env.T3X_BOT === "1") await runChild();
-if (process.env.T3X_BOT === "google") {
+if (["google", "muse"].includes(process.env.T3X_BOT)) {
+  const dir = process.env.T3X_BOT_DIR;
+  const args = process.argv.slice(2);
   try {
-    console.log(await runGoogle(process.argv.slice(2), openStore(process.env.T3X_BOT_DIR).state.google));
+    console.log(await (process.env.T3X_BOT === "muse" ? runMuse(args, dir) : runGoogle(args, openStore(dir).state.google)));
   } catch (e) {
     console.error(e.message);
     process.exitCode = 1;

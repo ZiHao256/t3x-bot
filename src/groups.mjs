@@ -61,24 +61,27 @@ export async function copyProject(root, to, before) {
   const marked = (dir) => existsSync(join(dir, ".git")) || (dirname(dir) !== dir && marked(dirname(dir)));
   // 提交，和这个文件夹（项目可能只是仓库里的一个文件夹）那时的样子
   const [commit, head] = !marked(from) ? [] : await git("rev-parse", "HEAD", "HEAD:./").then((r) => r.stdout.trim().split("\n"), () => {
-    throw new Error("这个项目用 Git，但还没有提交过，或者 Git 读不了它；没提交的内容不会给群里看");
+    throw new Error("这个项目用 Git，但还没有提交过，或者 Git 读不了它；没提交的内容不会给别人看");
   });
   if (before && (head ? before === head : Date.now() - Number(before) < COPY_MS)) return before;
   const work = `${dirname(to)}.new`; // 还没去掉密钥的放在会话的文件夹外面，断在中间也读不到
   const fresh = join(work, "code");
   await rm(work, { recursive: true, force: true });
   await mkdir(fresh, { recursive: true });
-  if (head) {
-    // 每行是“类型 blob 编号<Tab>路径”；120000 是快捷方式，可能指到外面去
-    const drop = (await git("ls-tree", "-r", "-z", commit)).stdout.split("\0").filter((x) => x.startsWith("120000") || SECRET.test(x.slice(x.indexOf("\t") + 1))).map((x) => x.slice(x.indexOf("\t") + 1)).filter(Boolean);
-    const tar = join(work, "tar");
-    await git("archive", "--format=tar", "-o", tar, commit); // 在子文件夹里运行，就只有那个子文件夹
-    await run("tar", ["-xf", tar, "-C", fresh], { timeout: 120_000 });
-    for (const f of drop) await rm(join(fresh, f), { recursive: true, force: true });
-  } else await cp(from, fresh, { recursive: true, mode: constants.COPYFILE_FICLONE, filter: async (f) => !SECRET.test(relative(from, f)) && !/(^|[\\/])node_modules$/.test(f) && !(await lstat(f)).isSymbolicLink() });
-  await rm(to, { recursive: true, force: true });
-  await rename(fresh, to);
-  await rm(work, { recursive: true, force: true });
+  try {
+    if (head) {
+      // 每行是“类型 blob 编号<Tab>路径”；120000 是快捷方式，可能指到外面去
+      const drop = (await git("ls-tree", "-r", "-z", commit)).stdout.split("\0").filter((x) => x.startsWith("120000") || SECRET.test(x.slice(x.indexOf("\t") + 1))).map((x) => x.slice(x.indexOf("\t") + 1)).filter(Boolean);
+      const tar = join(work, "tar");
+      await git("archive", "--format=tar", "-o", tar, commit); // 在子文件夹里运行，就只有那个子文件夹
+      await run("tar", ["-xf", tar, "-C", fresh], { timeout: 120_000 });
+      for (const f of drop) await rm(join(fresh, f), { recursive: true, force: true });
+    } else await cp(from, fresh, { recursive: true, mode: constants.COPYFILE_FICLONE, filter: async (f) => !SECRET.test(relative(from, f)) && !/(^|[\\/])node_modules$/.test(f) && !(await lstat(f)).isSymbolicLink() });
+    await rm(to, { recursive: true, force: true });
+    await rename(fresh, to);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
   return head ?? String(Date.now());
 }
 
